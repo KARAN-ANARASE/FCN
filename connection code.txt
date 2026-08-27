@@ -1,0 +1,383 @@
+Static Routing:
+do configuration first and then routing:
+Router(Config)#ip route 192.168.20.0 255.255.255.0 10.0.0.2
+                       destination N/W           next_hop_ip
+
+Passwords:
+Console password
+Router(config)#line console 0
+Router(config-line)#password abc
+Router(config-line)#login
+Router(config-line)#exit
+
+Auxilary password
+Router(config)#line aux 0
+Router(config-line)#password abc
+Router(config-line)#login
+Router(config-line)#exit
+
+Enable password
+Router(config)#enable password abc
+Router(config)#exit
+
+Enable Secret password
+Router(config)#enable secret abc
+
+Telnet password
+Router(config)#line vty 0 4
+Router(config-line)#password abc
+Router(config-line)#login
+
+RIP Routing:
+Router(config)#router rip
+Router(config router)#version 2
+Router(config router)#network 192.168.xx.xx
+add all networks of this router & do same on each router
+
+Eigrp Routing:
+Router(config)#router eigrp 6500 <--range
+Router(config router)#network 192.168.xx.xx 0.0.0.255
+add all networks of this router & do same on each router
+
+Ospf Routing:
+Router(config)#router ospf 10
+Router(config router)#network 192.168.xx.xx 0.0.0.255 area 0
+area 0 for backbone area is must,add all networks of this router & do same on each router
+
+Routing on TWO Different Routers:
+      
+        eigrp 1.1.1.0----(R1)---192.168.12.0---(R2)---192.168.23.0---(R3)----3.3.3.0 Rip
+
+Do eigrp routing on R1 use both networks
+Do Rip routing on R3 use both networks
+now on R2
+Router(config)#router eigrp 12
+Router(config router)#network 192.168.12.0
+
+Router(config)#router rip
+Router(config router)#version 2
+Router(config router)#network 192.168.23.0
+
+Router(config)#router eigrp 12
+Router(config router)#redistribute rip metric 1500 100 255 1 1500
+
+Router(config)#router rip
+Router(config router)#redistribute eigrp 12 metric 1
+
+DHCP:
+do configuration come on Router
+Router(config)#int f0/0
+Router(config-if)#ip add 192.168.10.1 255.255.255.0
+Router(config-if)#no shut
+Router(config)#ip dhcp pool s1
+Router(dhcp-config)#network 192.168.10.0 255.255.255.0
+Router(dhcp-config)#default-router 192.168.10.1
+automatically ip get assing to each pc of this network with gateway
+
+
+     (r1)--10.0.0.0--(r2)--11.0.0.0--(r3)
+      |               |               |
+192.168.10.0          20              30
+      |               |               |
+     [s1]           [s2]             [s3]
+      |               |               |
+     pc1             pc2             pc3
+
+do all configurations and also do routing
+on r1
+Router(config)#ip dhcp pool r2
+Router(dhcp-config)#network 192.168.20.1 255.255.255.0
+Router(dhcp-config)#default-router 192.168.20.1
+Router(config)#ip dhcp pool r3
+Router(dhcp-config)#network 192.168.30.1 255.255.255.0
+Router(dhcp-config)#default-router 192.168.30.1
+Router(dhcp-config)#do wr
+on r2,r3
+Router(config)#int f0/0
+Router(config-if)#ip helper-address 192.168.10.1
+Router(config)#do wr
+
+Standard ACL:
+do configuratoin and do routing
+choose source and destination
+on destination PC's Router
+Router(config)#access-list 10 deny host 192.168.10.2
+Router(config)#access-list 10 permit any
+Router(config)#int f0/0
+Router(config-if)#ip access-group 10 out
+if have to bloack whole network so use
+Router(config)#access-list 10 deny 192.168.10.0 0.0.0.255
+
+Extended ACL:
+do configurations and routing
+select source and destination
+
+on destination PC's Router>>>>>>
+
+
+Router(config)#line vty 0 4
+Router(config)#password abc
+Router(config)#login
+Router(config)#exit
+now on source PC's Router
+Router(config)#access-list 100 deny tcp host <sourcePCip> host <destSerialip> eq telnet
+Router(config)#access-list 100 permit ip any any
+Router(config)#int f0/0
+Router(config-if)#ip access-group 100 in
+hence we blocked telnet service for source PC
+like this for blocking http service on source PC's Router
+Router(config)#access-list 100 deny tcp host <sourcePCip> host <destServerIp> eq www
+like this for blocking ping service
+Router(config)#access-list 100 deny icmp host <sourcePCip> host <destSerialip>
+
+WAN Technology:
+PAP:
+Do configuration and rip routing
+Router1(config)#hostname r1
+r1(config)#username r2 password abc
+r1(config)#int s1/0
+r1(config-if)#encapsulation ppp
+r1(config-if)#ppp authentication pap
+
+Rounter2(config)#hostname r2
+r2(config)#username r1 password abc
+r2(config)#int s1/0
+r2(config-if)#encapsulation ppp
+
+r1(config-if)#ppp pap sent-username r1 password abc \
+                                                     }--put same passwords here on both router
+r2(config-if)#ppp pap sent-username r2 password abc /
+
+CHAP:
+do configuration and routing
+Router1(config)#hostname r1
+r1(config)#username r2 password abc
+r1(config)#int s1/0
+r1(config-if)#encapsulation ppp
+r1(config-if)#ppp authentication chap
+
+Router2(config)#hostname r2
+r2(config)#username r1 password abc
+r2(config)#int s1/0
+r2(config-if)#encapsulation ppp
+r2(config-if)#ppp authentication chap
+
+NAT:
+      (r1)--30--(r2)
+       |         |
+       10        20
+       |         |
+      [s1]      [s2]
+       |         |   
+      / \       / \
+    p1  p2    p1  p2
+    2   3     2   3
+
+Static NAT:
+do configuration dont do routing
+Router1(config)#ip route 0.0.0.0 0.0.0.0 s1/0
+Router1(config)#ip nat inside source static 192.168.10.2 192.168.30.3
+Router1(config-if)#int f0/0
+Router1(config-if)#ip nat inside
+Router1(config-if)#int s1/0
+Router1(config-if)#ip nat outside
+now only pc1 192.168.10.2 is able to ping other pc's.
+
+Dynamic NAT:
+  
+     (r1)--10.0.0.0--(r2)
+      |               |
+     [s1]             |
+      |               |
+    10.0              {s}
+      |
+  /  / \  \
+pc1 pc2 pc3 pc4
+
+do configuration dont do routing
+Router1(config)#ip route 0.0.0.0 0.0.0.0 s1/0
+Router1(config)#access-list 10 permit 192.168.10.0 0.0.0.255
+Router1(config)#ip nat pool it 10.0.0.3 10.0.0.5 netmask 255.255.255.0
+Router1(config)#ip nat inside source list 10 pool it
+Router1(config)#int f0/0
+Router1(config-if)#ip nat inside
+Router1(config-if)#int s1/0
+Router1(config-if)#ip nat outside
+Router1(config-if)#ex
+
+PAT:
+   (r1)--10.0.0.0--(r2)
+    |               |
+  10.0              |
+    |               |
+   [s1]             |
+    |              {s}
+    |
+   / \
+ pc1  pc2
+
+do configuration dont do routing
+Router(config-if)#ip route 0.0.0.0 0.0.0.0 s1/0
+Router(config)#access-list 10 permit  192.168.10.0 0.0.0.255
+Router(config)#ip nat pool it 10.0.0.3 10.0.0.3 netmask 255.255.255.0
+Router(config)#ip nat inside source list 10 pool it overload
+Router(config)#int f0/0
+Router(config-if)#ip nat inside
+Router(config-if)#int s1/0
+Router(config-if)#ip nat outside
+
+IPv6:same topology for three routings.
+
+      (r1)----------------------(r2)
+       |                         |
+       |                         | 
+       |                         |
+      pc1                       pc2
+
+pc1->config->Global Settings->ipv6 Gateway 2000::1->fastethernet->ipv6 address 2000::2/64\
+                                                                                          }---do for all
+pc2->config->Global Settings->ipv6 Gateway 2002::1->fastethernet->ipv6 address 2002::2/64/
+
+RIP:
+Router1(config)#ipv6 unicast-routing
+Router1(config)#int f0/0
+Router1(config-if)#ipv6 add 2000::1/64
+Router1(config-if)#no shut
+Router1(config-if)#int s1/0
+Router1(config-if)#ipv6 add 2001::1/64
+Router1(config-if)#no shut
+Router1(config-if)#ex
+Router1(config)#int f0/0
+Router1(config-if)#ipv6 rip RIPNG enable
+Router1(config-if)#no shut
+Router1(config-if)#int s1/0
+Router1(config-if)#ipv6 rip RIPNG enable
+Router1(config-if)#no shut
+
+Router2(config)#ipv6 unicast-routing
+Router2(config-if)#int f0/0
+Router2(config-if)#ipv6 add 2002::1/64
+Router2(config-if)#no shut
+Router2(config)#int s1/0
+Router2(config-if)#ipv6 add 2001::2/64
+Router2(config-if)#no shut
+Router2(config-if)#ex
+Router2(config)#int f0/0
+Router2(config-if)#ipv6 rip RIPNG enable
+Router2(config-if)#no shut
+Router2(config-if)#int s1/0
+Router2(config-if)#ipv6 rip RIPNG enable
+Router2(config-if)#no shut
+
+EIGRP:
+Router1(config)#ipv6 unicast-routing 
+Router1(config)#int f0/0
+Router1(config-if)#ipv6 add 2000::1/64
+Router1(config-if)#no shut
+Router1(config-if)#int s1/0
+Router1(config-if)#ipv6 add 2001::1/64
+Router1(config-if)#no shut
+Router1(config-if)#ex
+Router1(config)#ipv6 router eigrp 10
+Router1(config-rtr)#router-id 1.1.1.1
+Router1(config-rtr)#no shut
+Router1(config-rtr)#ex
+Router1(config)#int f0/0
+Router1(config-if)#ipv6 eigrp 10
+Router1(config-if)#int s1/0
+Router1(config-if)#ipv6 eigrp 10
+
+Router2(config)#ipv6 unicast-routing
+Router2(config)#int f0/0
+Router2(config-if)#ipv6 add 2002::2/64
+Router2(config-if)#no shut
+Router2(config-if)#int s1/0
+Router2(config-if)#ipv6 add 2001::2/64
+Router2(config-if)#no shut
+Router2(config-if)#ex
+Router2(config)#ipv6 router eigrp 10
+Router2(config-rtr)#router-id 2.2.2.2
+Router2(config-rtr)#no shut
+Router2(config-rtr)#ex
+Router2(config)#int f0/0
+Router2(config-if)#ipv6 eigrp 10
+Router2(config-if)#int s1/0
+Router2(config-if)#ipv6 eigrp 10
+
+OSPF:
+Router1(config)#ipv6 unicast-routing 
+Router1(config)#int f0/0
+Router1(config-if)#ipv6 add 2000::1/64
+Router1(config-if)#no shut
+Router1(config-if)#int s1/0
+Router1(config-if)#ipv6 add 2001::1/64
+Router1(config-if)#no shut
+Router1(config-if)#ipv6 router ospf 10
+Router1(config-rtr)#router-id 1.1.1.1
+Router1(config-rtr)#int f0/0
+Router1(config-if)#ipv6 ospf 10 area 0
+Router1(config-if)#no shut
+Router1(config)#int s1/0
+Router1(config-if)#ipv6 ospf 10 area 0
+Router1(config-if)#no shut
+
+Router2(config)#ipv6 unicast-routing
+Router2(config)#int f0/0
+Router2(config-if)#ipv6 add 2002::1/64
+Router2(config-if)#no shut
+Router2(config-if)#int s1/0
+Router2(config-if)#ipv6 add 2001::2/64
+Router2(config-if)#no shut
+Router2(config)#ipv6 router ospf 10
+Router2(config-rtr)#router-id 2.2.2.2
+Router2(config-rtr)#int f0/0
+Router2(config-if)#ipv6 ospf 10 area 0
+Router2(config-if)#no shut
+Router2(config)#int s1/0
+Router2(config-if)#ipv6 ospf 10 area 0
+Router2(config-if)#no shut
+
+VLAN:
+vlan&Trunk:
+                     pc1                                                  pc1
+                      |                                                    |
+                     20                                                   20
+                      |                                                    |
+                     [s1]-------------------------------------------------[s2]
+                      |                                                    | 
+                     10                                                   10
+                      |                                                    |             
+                     pc2                                                  pc2
+
+assign ip and gateways to pc's
+do this on both switches-->
+Switch(config)#vlan 10
+Switch(config-vlan)#name a
+Switch(config-vlan)#vlan 20
+Switch(config-vlan)#name b
+Switch(config-vlan)#ex
+Switch(config)#int f0/1
+Switch(config-if)#switchport access vlan 10
+Switch(config-if)#int f0/2
+Switch(config-if)#switchport access vlan 20
+Switch(config-if)#int f0/3
+Switch(config-if)#switchport mode trunk 
+
+STP:
+                          [s1]
+                         /    \
+                        /      \
+                       /        \
+                      [s1]-----[s3]
+
+connect 3 switches in loop now look last switch is not get on by both sides so choose
+that switch who is on by both side and:
+Switch>en
+Switch#sh spanning-tree 
+>This bridge is the root.
+so make one side on switch root choose that switch and
+Switch>en
+Switch#conf t
+Switch(config)#spanning-tree vlan 1 priority 4096
+Switch(config)#spanning-tree vlan 1 root primary
+done.
